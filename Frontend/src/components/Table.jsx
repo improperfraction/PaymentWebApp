@@ -1,38 +1,39 @@
 import axios from "axios";
 import { useEffect, useState } from "react";
+import { useRecoilValueLoadable } from "recoil";
+import { historyState } from "../misc/BalSelector";
 
 function TransHistory() {
 
     const [transData, setTransData] = useState([]);
     const [message, setMessage] = useState("");
     const [status, setStatus] = useState(200);
-    useEffect(() => {
 
-        const token = localStorage.getItem("token");
-        const transactionHistory = async () => {
-            try {
-                const response = await axios.get("http://localhost:3000/api/v1/account/transhistory", {
-                    headers: {
-                        Authorization: `Bearer ${token}`
-                    }
-                })
-                if (response.status === 200) {
-                    setTransData(response.data.transactions);
-                }
-                else {
-                    setStatus(response.status);
-                    setMessage(response.data.message);
-                }
-            }
-            catch (err) {
-                setStatus(err.response.status);
-                setMessage("Something went wrong, please try again");
-            }
-        }
-        transactionHistory();
-    }, [])
+    const transhistory = useRecoilValueLoadable(historyState);
 
-    if (transData.length === 0) {
+    let content;
+    if (transhistory.state === "loading") {
+        content = (
+            <div className="flex flex-col items-center justify-center h-60 w-full">
+                <span className="text-lg text-gray-700 dark:text-gray-200">Loading...</span>
+            </div>
+        );
+    } else if (transhistory.state === "hasError") {
+        content = (
+            <div className="flex flex-col items-center justify-center h-60 w-full">
+                <span className="text-lg text-red-600 dark:text-red-400">Error loading transaction history.</span>
+            </div>
+        );
+    } else if (transhistory.state === "hasValue") {
+        content = (
+            <>
+                <LGTable transData={transhistory.contents.transHistory} />
+                <SMTable transData={transhistory.contents.transHistory} />
+            </>
+        )
+    }
+
+    if (transhistory.state === "hasValue" && transhistory.contents.transHistory.length === 0) {
         return (
             <>
                 <div className="flex flex-col items-center justify-center w-full">
@@ -46,7 +47,7 @@ function TransHistory() {
             </>
         )
     }
-    else if (transData.length >= 1) {
+    else if (transhistory.state === "hasValue" && transhistory.contents.transHistory.length >= 1) {
         return (
             <>
                 <div className="flex flex-col items-center justify-center w-full">
@@ -54,8 +55,7 @@ function TransHistory() {
                     <div className="mb-2 flex flex-col items-center justify-center w-3/4 lg:w-1/2 border-b-2 border-gray-400 dark:border-gray-600">
                     </div>
                 </div>
-                <LGTable transData={transData} />
-                <SMTable transData={transData} />
+                    {content}
             </>
         )
     }

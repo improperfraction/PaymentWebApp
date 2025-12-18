@@ -4,6 +4,8 @@ import { darkmodeContext } from "../misc/DarkmodeContext";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import TransTable from "../components/Transfercard";
+import { useRecoilRefresher_UNSTABLE, useRecoilStateLoadable, useRecoilValueLoadable } from "recoil";
+import { BalanceState, historyState } from "../misc/BalSelector";
 
 
 function Transfer() {
@@ -22,25 +24,11 @@ function Transfer() {
     }
     else {
         const firstName = localStorage.getItem("userFnmae").charAt(0).toUpperCase() + localStorage.getItem("userFnmae").slice(1);
-        useEffect(() => {
-            const token = localStorage.getItem("token");
 
-            const getBal = async () => {
-                try {
-                    const response = await axios.get("http://localhost:3000/api/v1/account/balance", {
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        }
-                    })
-                    setBalance(response.data.current_balance);
-                    setWalletId(response.data.walletId);
-                }
-                catch (error) {
-                    console.log("Error fetching users:", error);
-                }
-            }
-            getBal();
-        }, []);
+        const balanceLoadable= useRecoilValueLoadable(BalanceState);
+        //Recoil hook that allows you to manually refresh/refetch data from a selector without needing to change any dependencies.
+        const refreshBalance = useRecoilRefresher_UNSTABLE(BalanceState);
+        const refreshTrhistory= useRecoilRefresher_UNSTABLE(historyState)
 
         return (
             <div className={`${darkmode ? "dark" : ""}`}>
@@ -62,10 +50,12 @@ function Transfer() {
                                             Balance
                                         </h1>
                                         <h1 className="text-3xl lg:text-5xl mt-8 lg:mt-10 font-extrabold">
-                                            &#x20B9;  {balance}
+                                            &#x20B9;  {balanceLoadable.state === "loading" && "Loading..."}
+                                            {balanceLoadable.state === "hasError" && "Error loading user balance"}
+                                            {balanceLoadable.state === "hasValue" && <> {balanceLoadable.contents.balance}</>}
                                         </h1>
                                         <h3 className="mt-1 lg:mt-5 ml-0 lg:ml-1 text-base lg:text-lg text-gray-200">
-                                            Walled ID: {walletId}
+                                            Walled ID: {balanceLoadable.contents.walletId}
                                         </h3>
                                     </div>
 
@@ -79,7 +69,7 @@ function Transfer() {
                                         </button>
                                     </div>
                                 </div>
-                                <div className="lg:h-auto h-[400px] lg:w-full lg:row-span-3 overflow-hidden rounded-2xl bg-gray-200 dark:bg-gray-800"><TransTable/></div>
+                                <div className="lg:h-auto h-[400px] lg:w-full lg:row-span-3 overflow-hidden rounded-2xl bg-gray-200 dark:bg-gray-800"><TransTable HistRef={refreshTrhistory} TransSucc={refreshBalance} /></div>
                             </div>
                         </div>
                     </div>

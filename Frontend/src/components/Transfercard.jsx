@@ -2,21 +2,32 @@ import axios from "axios";
 import { set } from "mongoose";
 import { useEffect, useState } from "react";
 
-function TransTable() {
+function TransTable({TransSucc, HistRef}) {
 
     const [users, setUsers] = useState([]);
     const [message, setMessage] = useState("");
     const [status, setStatus] = useState(200);
+    const [dSearch, setdSearch]= useState("");
     const [search, setSearch] = useState("");
     const [mCard, setmCard] = useState(false);
     const [selectedUser, setselectedUser] = useState(null);
+
+
+
+    useEffect(()=>{
+        const timer = setTimeout(()=>{
+            setdSearch(search);
+        }, 500);
+
+        return ()=> clearTimeout(timer);
+    }, [search])
 
     useEffect(() => {
 
         const token = localStorage.getItem("token");
         const transactionHistory = async () => {
             try {
-                const response = await axios.get(`http://localhost:3000/api/v1/account/bulk?filter=${search}`, {
+                const response = await axios.get(`http://localhost:3000/api/v1/account/bulk?filter=${dSearch}`, {
                     headers: {
                         Authorization: `Bearer ${token}`
                     }
@@ -35,7 +46,7 @@ function TransTable() {
             }
         }
         transactionHistory();
-    }, [search])
+    }, [dSearch])
 
     return (
         <>
@@ -59,7 +70,7 @@ function TransTable() {
             <SMTable users={users} mCard={mCard} setmCard={setmCard} selectedUser={selectedUser} setselectedUser={setselectedUser} />
             <LGTable users={users} mCard={mCard} setmCard={setmCard} selectedUser={selectedUser} setselectedUser={setselectedUser} />
 
-            {mCard && selectedUser && (<MoneyCard setmCard={setmCard} mCard={setmCard} selectedUser firstName={selectedUser.firstName} lastName={selectedUser.lastName} userId={selectedUser.userId} avatar={selectedUser.avatar}></MoneyCard>)}
+            {mCard && selectedUser && (<MoneyCard HistRef={HistRef} TransSucc={TransSucc} setmCard={setmCard} mCard={setmCard} selectedUser firstName={selectedUser.firstName} lastName={selectedUser.lastName} userId={selectedUser.userId} avatar={selectedUser.avatar}></MoneyCard>)}
         </>
     )
 }
@@ -154,7 +165,7 @@ function LGTable({ users, mCard, setmCard, setselectedUser }) {
     )
 }
 
-function MoneyCard({ firstName, lastName, userId, avatar, setmCard, mCard }) {
+function MoneyCard({ firstName, lastName, userId, avatar, setmCard, mCard, TransSucc, HistRef  }) {
     const token = localStorage.getItem("token");
     const [amt, setAmt] = useState('');
     const [status, setStatus] = useState(200);
@@ -176,6 +187,8 @@ function MoneyCard({ firstName, lastName, userId, avatar, setmCard, mCard }) {
 
                         if (response.status === 200) {
                             setMessage(response.data.message);
+                            TransSucc(true);
+                            HistRef(true);
                         }
                         else {
                             setMessage(response.data.message);

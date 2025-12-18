@@ -4,6 +4,8 @@ import SideBar from "../components/SideBar";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Test from "../misc/Test";
+import { useRecoilValueLoadable } from "recoil";
+import { historyState } from "../misc/BalSelector";
 
 
 function History() {
@@ -21,31 +23,25 @@ function History() {
         const [transData, setTransData] = useState([]);
         const [message, setMessage] = useState("");
         const [status, setStatus] = useState(200);
-        useEffect(() => {
 
-            const token = localStorage.getItem("token");
-            const transactionHistory = async () => {
-                try {
-                    const response = await axios.get("http://localhost:3000/api/v1/account/transhistory", {
-                        headers: {
-                            Authorization: `Bearer ${token}`
-                        }
-                    })
-                    if (response.status === 200) {
-                        setTransData(response.data.transactions);
-                    }
-                    else {
-                        setStatus(response.status);
-                        setMessage(response.data.message);
-                    }
-                }
-                catch (err) {
-                    setStatus(err.response.status);
-                    setMessage("Something went wrong, please try again");
-                }
-            }
-            transactionHistory();
-        }, [])
+        const TransHistory = useRecoilValueLoadable(historyState);
+
+        let content;
+        if (TransHistory.state === "loading") {
+            content = (
+                <div className="flex flex-col items-center justify-center h-60 w-full">
+                    <span className="text-lg text-gray-700 dark:text-gray-200">Loading...</span>
+                </div>
+            );
+        } else if (TransHistory.state === "hasError") {
+            content = (
+                <div className="flex flex-col items-center justify-center h-60 w-full">
+                    <span className="text-lg text-red-600 dark:text-red-400">Error loading transaction history.</span>
+                </div>
+            );
+        } else if (TransHistory.state === "hasValue") {
+            content = <HistoryTable transData={TransHistory.contents.transHistory} />;
+        }
         return (
             <div className={`${darkmode ? "dark" : ""}`}>
                 <SideBar /> {/* Sidebar stays on left */}
@@ -58,7 +54,8 @@ function History() {
                         <h3 className="mt-1 lg:mt-2 ml-0 lg:ml-3 text-center lg:text-start text-base lg:text-lg text-blue-950 dark:text-white">
                             View all your past transactions in one place.
                         </h3>
-                        <HistoryTable transData={transData} />
+                        {content}
+                        {/* <HistoryTable transData={TransHistory.contents.transHistory} /> */}
                     </div>
                 </div>
             </div>
